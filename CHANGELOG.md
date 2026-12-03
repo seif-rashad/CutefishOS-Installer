@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.3] - 2026-12-03
+
+- Language and keyboard layout are now picked by name (for example "English (United States)", "English (US) + Arabic") instead of codes, with more choices.
+- Both default to your Windows language and keyboard.
+- Paired keyboard layouts switch with Alt+Shift in CutefishOS.
+
 ## [1.0.2] - 2026-12-03
 
 - Fixed the extra left padding inside text fields, password fields and editable dropdowns.
