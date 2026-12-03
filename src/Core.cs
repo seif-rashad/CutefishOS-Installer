@@ -563,6 +563,71 @@ foreach ($p in Get-Partition) {
         }
     }
 
+    // A dropdown option: what the installer receives (Code), what people read (Name), and a grey hint.
+    public class Choice
+    {
+        public string Code { get; set; }
+        public string Name { get; set; }
+        public string Hint { get; set; }
+        public override string ToString() { return Name; }
+    }
+
+    static class Regional
+    {
+        static readonly string[] LocaleCodes = {
+            "en_US", "en_GB", "ar_EG", "ar_SA", "ar_AE", "de_DE", "fr_FR", "es_ES", "es_MX", "it_IT", "pt_BR", "pt_PT",
+            "nl_NL", "pl_PL", "ru_RU", "uk_UA", "tr_TR", "el_GR", "cs_CZ", "hu_HU", "ro_RO", "sv_SE", "fa_IR", "he_IL",
+            "hi_IN", "id_ID", "vi_VN", "th_TH", "zh_CN", "zh_TW", "ja_JP", "ko_KR" };
+
+        public static List<Choice> Languages()
+        {
+            var list = new List<Choice>();
+            foreach (string c in LocaleCodes)
+            {
+                string name = c, native = "";
+                try
+                {
+                    var ci = new CultureInfo(c.Replace('_', '-'));
+                    name = ci.EnglishName.Replace(", International Sort", "");
+                    // Hint: the language's own name (no region, which would mix text directions for Arabic etc.)
+                    var lang = ci.IsNeutralCulture ? ci : ci.Parent;
+                    native = lang.NativeName != lang.EnglishName ? lang.NativeName : "";
+                }
+                catch { }
+                list.Add(new Choice { Code = c + ".UTF-8", Name = name, Hint = native });
+            }
+            return list;
+        }
+
+        // XKB layouts. Scripts that cannot type Latin letters are paired with US English (switch with Alt+Shift).
+        public static readonly Choice[] Keyboards = {
+            K("us", "English (US)"), K("gb", "English (UK)"),
+            K("us,ara", "English (US) + Arabic"), K("de", "German"), K("fr", "French"), K("es", "Spanish"),
+            K("latam", "Spanish (Latin America)"), K("it", "Italian"), K("pt", "Portuguese"), K("br", "Portuguese (Brazil)"),
+            K("nl", "Dutch"), K("pl", "Polish"), K("us,ru", "English (US) + Russian"), K("us,ua", "English (US) + Ukrainian"),
+            K("tr", "Turkish"), K("us,gr", "English (US) + Greek"), K("cz", "Czech"), K("hu", "Hungarian"), K("ro", "Romanian"),
+            K("se", "Swedish"), K("no", "Norwegian"), K("dk", "Danish"), K("fi", "Finnish"), K("ch", "Swiss German"),
+            K("be", "Belgian"), K("ca", "Canadian French"), K("us,ir", "English (US) + Persian"), K("us,il", "English (US) + Hebrew"),
+            K("in", "Indian"), K("jp", "Japanese"), K("kr", "Korean"), K("cn", "Chinese") };
+
+        static Choice K(string code, string name) { return new Choice { Code = code, Name = name, Hint = code }; }
+
+        // Best match for a Windows culture such as "en-US" or "ar-EG".
+        public static string KeyboardFor(CultureInfo ci)
+        {
+            var map = new Dictionary<string, string> {
+                {"en-GB","gb"}, {"es-MX","latam"}, {"pt-BR","br"}, {"fr-CA","ca"}, {"de-CH","ch"}, {"nl-BE","be"}, {"fr-BE","be"},
+                {"en","us"}, {"ar","us,ara"}, {"de","de"}, {"fr","fr"}, {"es","es"}, {"it","it"}, {"pt","pt"}, {"nl","nl"}, {"pl","pl"},
+                {"ru","us,ru"}, {"uk","us,ua"}, {"tr","tr"}, {"el","us,gr"}, {"cs","cz"}, {"hu","hu"}, {"ro","ro"}, {"sv","se"},
+                {"nb","no"}, {"da","dk"}, {"fi","fi"}, {"fa","us,ir"}, {"he","us,il"}, {"hi","in"}, {"ja","jp"}, {"ko","kr"}, {"zh","cn"} };
+            string v;
+            if (ci == null) return "us";
+            if (map.TryGetValue(ci.Name, out v)) return v;
+            if (map.TryGetValue(ci.TwoLetterISOLanguageName, out v)) return v;
+            return "us";
+        }
+    }
+
     static class TimeZones
     {
         public static readonly string[] Common = {

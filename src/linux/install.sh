@@ -231,6 +231,14 @@ echo "LANG=$LOCALE" >"$TARGET/etc/locale.conf"
 [ -e "$TARGET/etc/default/locale" ] || ln -s ../locale.conf "$TARGET/etc/default/locale"
 if [ -f "$TARGET/etc/default/keyboard" ]; then
     sed -i -E "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$KEYMAP\"/" "$TARGET/etc/default/keyboard"
+    if [[ $KEYMAP == *,* ]]; then
+        # Two layouts (e.g. English + Arabic): switch between them with Alt+Shift, like on Windows.
+        if grep -q '^XKBOPTIONS=' "$TARGET/etc/default/keyboard"; then
+            sed -i -E 's/^XKBOPTIONS=.*/XKBOPTIONS="grp:alt_shift_toggle"/' "$TARGET/etc/default/keyboard"
+        else
+            echo 'XKBOPTIONS="grp:alt_shift_toggle"' >>"$TARGET/etc/default/keyboard"
+        fi
+    fi
 fi
 
 : >"$TARGET/etc/machine-id"

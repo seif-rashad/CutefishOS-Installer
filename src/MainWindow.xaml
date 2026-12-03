@@ -461,7 +461,17 @@
       </Style.Triggers>
     </Style>
 
-    <!-- partition cards -->    <Style x:Key="CardList" TargetType="ListBox">
+    <!-- dropdown option: readable name, grey hint on the right -->
+    <DataTemplate x:Key="ChoiceItem">
+      <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+        <TextBlock Grid.Column="1" Text="{Binding Hint}" Foreground="#8F99AC" FontSize="12.5" Margin="12,0,0,0" VerticalAlignment="Center"/>
+      </Grid>
+    </DataTemplate>
+
+    <!-- partition cards -->
+    <Style x:Key="CardList" TargetType="ListBox">
       <Setter Property="Foreground" Value="{StaticResource Ink}"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
@@ -692,11 +702,11 @@
               <Rectangle Grid.Row="3" Grid.ColumnSpan="3" Height="1" Fill="#232A36" Margin="0,4,0,16"/>
               <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,12">
                 <TextBlock Text="Language" Style="{StaticResource FieldLabel}"/>
-                <ComboBox x:Name="LocaleBox" IsEditable="True"/>
+                <ComboBox x:Name="LocaleBox" ItemTemplate="{StaticResource ChoiceItem}" HorizontalContentAlignment="Stretch"/>
               </StackPanel>
               <StackPanel Grid.Row="4" Grid.Column="2" Margin="0,0,0,12">
                 <TextBlock Text="Keyboard layout" Style="{StaticResource FieldLabel}"/>
-                <ComboBox x:Name="KeymapBox" IsEditable="True"/>
+                <ComboBox x:Name="KeymapBox" ItemTemplate="{StaticResource ChoiceItem}" HorizontalContentAlignment="Stretch"/>
               </StackPanel>
               <StackPanel Grid.Row="5" Grid.Column="0">
                 <TextBlock Text="Swap file" Style="{StaticResource FieldLabel}"/>

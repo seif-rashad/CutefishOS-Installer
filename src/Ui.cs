@@ -125,11 +125,13 @@ namespace CutefishSetup
             // page 2
             TzBox.ItemsSource = TimeZones.Common;
             TzBox.Text = TimeZones.FromWindows(TimeZoneInfo.Local.Id);
-            LocaleBox.ItemsSource = new[] { "en_US.UTF-8", "en_GB.UTF-8", "ar_EG.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8", "es_ES.UTF-8",
-                                            "it_IT.UTF-8", "pt_BR.UTF-8", "ru_RU.UTF-8", "tr_TR.UTF-8", "zh_CN.UTF-8", "ja_JP.UTF-8" };
-            LocaleBox.Text = "en_US.UTF-8";
-            KeymapBox.ItemsSource = new[] { "us", "us,ara", "gb", "de", "fr", "es", "it", "ru", "tr", "br" };
-            KeymapBox.Text = "us";
+            var langs = Regional.Languages();
+            LocaleBox.ItemsSource = langs;
+            string winLang = System.Globalization.CultureInfo.CurrentUICulture.Name.Replace('-', '_') + ".UTF-8";
+            LocaleBox.SelectedItem = langs.FirstOrDefault(c => c.Code == winLang) ?? langs[0];
+            KeymapBox.ItemsSource = Regional.Keyboards;
+            string winKb = Regional.KeyboardFor(InputLanguageManager.Current.CurrentInputLanguage);
+            KeymapBox.SelectedItem = Regional.Keyboards.FirstOrDefault(c => c.Code == winKb) ?? Regional.Keyboards[0];
             SwapBox.ItemsSource = new[] { "None", "2 GB", "4 GB", "8 GB", "16 GB" };
             SwapBox.SelectedIndex = 2;
             FullNameBox.TextChanged += delegate
@@ -565,8 +567,8 @@ namespace CutefishSetup
             o.Password = PassBox.Password;
             o.Host = HostBox.Text.Trim().ToLowerInvariant();
             o.TimeZone = TzBox.Text.Trim();
-            o.Locale = LocaleBox.Text.Trim();
-            o.Keymap = KeymapBox.Text.Trim().ToLowerInvariant();
+            o.Locale = ((Choice)LocaleBox.SelectedItem).Code;
+            o.Keymap = ((Choice)KeymapBox.SelectedItem).Code;
             o.SwapMb = new[] { 0, 2, 4, 8, 16 }[Math.Max(0, SwapBox.SelectedIndex)] * 1024;
             o.DryRun = DryRunCheck.IsChecked == true;
             o.Rerun = rerun;
@@ -593,7 +595,7 @@ namespace CutefishSetup
             }
             AddSummary("", "Account", (o.FullName.Length > 0 ? o.FullName + "  ·  " : "") + o.User);
             AddSummary("", "Computer", o.Host);
-            AddSummary("", "Region", o.TimeZone + "  ·  " + o.Locale + "  ·  keyboard " + o.Keymap);
+            AddSummary("", "Region", o.TimeZone + "  ·  " + LocaleBox.SelectedItem + "  ·  " + KeymapBox.SelectedItem + " keyboard");
             AddSummary("", "Boot", "A menu lets you pick CutefishOS or Windows at startup", true);
 
             if (!rerun)
