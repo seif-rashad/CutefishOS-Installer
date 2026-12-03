@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.1] - 2026-12-03
+
+- New app icon, used for the exe, the taskbar and the sidebar logo.
+
 ## [1.0.0] - 2026-12-03
 
 First release.
