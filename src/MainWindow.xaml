@@ -534,9 +534,7 @@
       <Grid Margin="28,30,28,26">
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
         <StackPanel Orientation="Horizontal">
-          <Border Width="44" Height="44" CornerRadius="14" Background="#33FFFFFF">
-            <TextBlock Text="&#xE7F4;" Style="{StaticResource Icon}" FontSize="20" Foreground="White"/>
-          </Border>
+          <Image x:Name="LogoImage" Width="46" Height="46" RenderOptions.BitmapScalingMode="HighQuality"/>
           <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
             <TextBlock Text="CutefishOS" Foreground="White" FontSize="18" FontWeight="SemiBold"/>
             <TextBlock Text="Setup for Windows" Foreground="#9FB6EE" FontSize="12.5"/>

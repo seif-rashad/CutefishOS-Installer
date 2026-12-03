@@ -14,6 +14,7 @@ using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Shell;
 
 namespace CutefishSetup
@@ -74,6 +75,7 @@ namespace CutefishSetup
         ComboBox TzBox, LocaleBox, KeymapBox, SwapBox;
         CheckBox ConfirmCheck, DryRunCheck;
         ProgressBar RunBar;
+        Image LogoImage;
         ScrollViewer LogScroll;
         Button BackBtn, NextBtn, AltBtn, RerunBtn, DetailsBtn, MinBtn, CloseBtn;
 
@@ -84,6 +86,12 @@ namespace CutefishSetup
             using (var r = new StreamReader(s)) xaml = r.ReadToEnd();
             Window = (Window)XamlReader.Parse(xaml);
             Bind();
+            using (var ico = Assembly.GetExecutingAssembly().GetManifestResourceStream("app.ico"))
+            {
+                var frames = new IconBitmapDecoder(ico, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames;
+                Window.Icon = frames.First(f => f.PixelWidth == 32);
+                LogoImage.Source = frames.First(f => f.PixelWidth == 128);
+            }
 
             var chrome = new WindowChrome();
             chrome.CaptionHeight = 36;

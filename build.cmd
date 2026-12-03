@@ -6,10 +6,10 @@ set FW=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319
 if not exist "%FW%\csc.exe" set FW=%WINDIR%\Microsoft.NET\Framework\v4.0.30319
 "%FW%\csc.exe" /nologo /codepage:65001 /nowarn:0649,0414 /target:winexe /optimize+ /platform:anycpu ^
   /out:CutefishSetup.exe ^
-  /win32manifest:src\app.manifest ^
+  /win32manifest:src\app.manifest /win32icon:src\app.ico ^
   /r:"%FW%\WPF\PresentationFramework.dll" /r:"%FW%\WPF\PresentationCore.dll" /r:"%FW%\WPF\WindowsBase.dll" ^
   /r:System.Xaml.dll /r:System.Core.dll ^
-  /resource:src\MainWindow.xaml,MainWindow.xaml ^
+  /resource:src\MainWindow.xaml,MainWindow.xaml /resource:src\app.ico,app.ico ^
   /resource:src\linux\install.sh,install.sh ^
   /resource:src\linux\hook.sh,hook.sh ^
   src\Core.cs src\Ui.cs
