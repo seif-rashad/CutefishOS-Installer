@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.2] - 2026-12-03
+
+- Fixed the extra left padding inside text fields, password fields and editable dropdowns.
+
 ## [1.0.1] - 2026-12-03
 
 - New app icon, used for the exe, the taskbar and the sidebar logo.
