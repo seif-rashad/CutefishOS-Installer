@@ -1,0 +1,11 @@
+* text=auto
+
+# Linux scripts run with bash inside the live system: they must keep LF line endings.
+*.sh    text eol=lf
+# Windows batch files need CRLF.
+*.cmd   text eol=crlf
+*.bat   text eol=crlf
+
+*.png   binary
+*.ico   binary
+*.exe   binary

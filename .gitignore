@@ -1,0 +1,20 @@
+# build output (published through GitHub Releases, not committed)
+*.exe
+*.pdb
+*.obj
+bin/
+obj/
+dist/
+
+# editors / OS
+.vs/
+.vscode/
+*.user
+*.suo
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# never commit installer settings or logs (they can contain a password)
+setup.conf
+install.log

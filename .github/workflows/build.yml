@@ -1,0 +1,30 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the Linux scripts (bash syntax, LF line endings)
+        shell: bash
+        run: |
+          for f in src/linux/*.sh; do
+            bash -n "$f"
+            if grep -q $'\r' "$f"; then echo "$f has CRLF line endings"; exit 1; fi
+          done
+
+      - name: Build CutefishSetup.exe
+        shell: cmd
+        run: build.cmd
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CutefishSetup
+          path: CutefishSetup.exe

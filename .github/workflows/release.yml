@@ -1,0 +1,51 @@
+name: Release
+
+# Push a tag like v1.0.0 to build CutefishSetup.exe on GitHub and publish it as a release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the Linux scripts
+        shell: bash
+        run: |
+          for f in src/linux/*.sh; do
+            bash -n "$f"
+            if grep -q $'\r' "$f"; then echo "$f has CRLF line endings"; exit 1; fi
+          done
+
+      - name: Build CutefishSetup.exe
+        shell: cmd
+        run: build.cmd
+
+      - name: Checksum and release notes
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash CutefishSetup.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  CutefishSetup.exe" | Set-Content SHA256SUMS.txt -Encoding ascii
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart('v')
+          $log = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($log, "(?ms)^## \[?$([regex]::Escape($version))\]?.*?\r?\n(.*?)(?=^## |\z)")
+          $notes = if ($m.Success) { $m.Groups[1].Value.Trim() } else { "See CHANGELOG.md." }
+          $disclaimer = "> **Use at your own risk.** This tool repartitions your disk and changes how your PC boots. Back up your data first. Read the [README](https://github.com/${{ github.repository }}#readme) before running it."
+          "$disclaimer`n`n$notes`n`n**SHA-256** ``CutefishSetup.exe``: ``$hash``" | Set-Content release-notes.md -Encoding utf8
+
+      - name: Publish release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Replace an earlier release with the same tag (e.g. when a tag is re-pushed).
+          gh release delete "${{ github.ref_name }}" --yes 2>/dev/null || true
+          gh release create "${{ github.ref_name }}" CutefishSetup.exe SHA256SUMS.txt \
+            --title "CutefishOS Setup ${{ github.ref_name }}" \
+            --notes-file release-notes.md

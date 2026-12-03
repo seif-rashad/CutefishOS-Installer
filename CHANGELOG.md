@@ -1,0 +1,23 @@
+# Changelog
+
+## [1.0.0] - 2026-12-03
+
+First release.
+
+- Windows wizard (dark theme) that installs CutefishOS next to Windows without a USB stick:
+  choose the ISO, a partition (erase it, or shrink it and keep its files), and your account.
+- Dry run mode that checks everything and shows the plan without changing the disk.
+- Copies the live system to a small FAT32 partition and boots it once through a one-time UEFI boot entry.
+- Unattended installer inside the live system: formats the target as ext4, copies the system, creates
+  the user, sets time zone, language, keyboard and swap, and installs GRUB with a Windows entry
+  (Secure Boot capable through Debian's signed shim).
+- If the install fails, the PC starts Windows as before and the log is kept on the setup partition.
+  The wizard can re-run the installer on the partitions it made earlier.
+- BitLocker on the Windows drive is suspended for 3 restarts so the boot change does not ask for the recovery key.
+
+Known limitations:
+
+- UEFI + GPT only (no legacy BIOS / MBR).
+- Built and checked against `cutefish-1.0-nightly-20261202-1600-amd64.iso` (Debian 13 live-build).
+  Other Debian live-build ISOs probably work but are untested.
+- The executable is not code-signed, so Windows SmartScreen will warn when you first run it.
