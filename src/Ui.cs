@@ -76,6 +76,10 @@ namespace CutefishSetup
         CheckBox ConfirmCheck, DryRunCheck;
         ProgressBar RunBar;
         Image LogoImage;
+        Grid DialogLayer;
+        Border DialogCard, DialogIconBg;
+        TextBlock DialogTitle, DialogText, DialogIcon;
+        Button DialogOk, DialogCancel;
         ScrollViewer LogScroll;
         Button BackBtn, NextBtn, AltBtn, RerunBtn, DetailsBtn, MinBtn, CloseBtn;
 
@@ -123,8 +127,19 @@ namespace CutefishSetup
             SizeSlider.ValueChanged += delegate { UpdateLocation(false); };
 
             // page 2
-            TzBox.ItemsSource = TimeZones.Common;
-            TzBox.Text = TimeZones.FromWindows(TimeZoneInfo.Local.Id);
+            var zones = TimeZones.Common.ToList();
+            string winTz = TimeZones.FromWindows(TimeZoneInfo.Local.Id);
+            if (!zones.Contains(winTz)) zones.Insert(1, winTz);
+            TzBox.ItemsSource = zones;
+            TzBox.SelectedItem = winTz;
+
+            DialogCancel.Click += delegate { CloseDialog(); };
+            DialogOk.Click += delegate { var a = dialogYes; CloseDialog(); if (a != null) a(); };
+            DialogLayer.MouseLeftButtonDown += (s, e) => { if (e.OriginalSource == DialogLayer) CloseDialog(); };
+            Window.PreviewKeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape && DialogLayer.Visibility == Visibility.Visible) { CloseDialog(); e.Handled = true; }
+            };
             var langs = Regional.Languages();
             LocaleBox.ItemsSource = langs;
             string winLang = System.Globalization.CultureInfo.CurrentUICulture.Name.Replace('-', '_') + ".UTF-8";
@@ -566,7 +581,7 @@ namespace CutefishSetup
             o.FullName = FullNameBox.Text.Trim();
             o.Password = PassBox.Password;
             o.Host = HostBox.Text.Trim().ToLowerInvariant();
-            o.TimeZone = TzBox.Text.Trim();
+            o.TimeZone = (string)TzBox.SelectedItem ?? "UTC";
             o.Locale = ((Choice)LocaleBox.SelectedItem).Code;
             o.Keymap = ((Choice)KeymapBox.SelectedItem).Code;
             o.SwapMb = new[] { 0, 2, 4, 8, 16 }[Math.Max(0, SwapBox.SelectedIndex)] * 1024;
@@ -627,12 +642,21 @@ namespace CutefishSetup
         void StartRun()
         {
             var o = Collect();
-            if (!o.DryRun && !rerun && !o.Shrink)
-            {
-                if (MessageBox.Show(Window, "Last check: " + o.Target.Name + " (" + Shell.Gb(o.Target.Size) + ") will be erased now.\n\nContinue?",
-                        "CutefishOS Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-                    return;
-            }
+            if (o.DryRun || rerun) { RunNow(o); return; }
+            var t = o.Target;
+            if (!o.Shrink)
+                Confirm("Erase " + t.Name + " and install CutefishOS?",
+                        "Everything on " + t.Name + " (" + Shell.Gb(t.Size) + (t.Used > 0 ? ", " + Shell.Gb(t.Used) + " of files" : "") +
+                        ") will be permanently deleted. This can't be undone.",
+                        "Erase & install", true, () => RunNow(o));
+            else
+                Confirm("Shrink " + t.Name + " and install CutefishOS?",
+                        (o.LinuxBytes / Installer.GB) + " GB will be taken from " + t.Name + ". Its files are kept, but make sure you have a backup.",
+                        "Shrink & install", false, () => RunNow(o));
+        }
+
+        void RunNow(Options o)
+        {
             busy = true; lastOk = false; finished = false;
             LogText.Text = "";
             RunBar.Value = 0;
@@ -701,11 +725,47 @@ namespace CutefishSetup
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
 
+        bool forceClose;
+
         void OnClosing(object sender, System.ComponentModel.CancelEventArgs e)
         {
-            if (busy && MessageBox.Show(Window, "Setup is still working. Closing now can leave the disk half-done. Close anyway?",
-                    "CutefishOS Setup", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No) != MessageBoxResult.Yes)
-                e.Cancel = true;
+            if (!busy || forceClose) return;
+            e.Cancel = true;
+            Confirm("Setup is still working",
+                    "Closing now can leave your disk half-done. Wait until it finishes unless something is stuck.",
+                    "Close anyway", true, () => { forceClose = true; Window.Close(); });
+        }
+
+        // ---------------------------------------------------------------- in-window confirmation dialog
+
+        Action dialogYes;
+
+        void Confirm(string title, string text, string okText, bool danger, Action yes)
+        {
+            DialogTitle.Text = title;
+            DialogText.Text = text;
+            DialogOk.Content = okText;
+            DialogOk.Background = B(danger ? "#E5484D" : "#2F6BFF");
+            DialogIconBg.Background = B(danger ? "#2A1719" : "#1A2747");
+            DialogIcon.Foreground = B(danger ? "#E5484D" : "#2F6BFF");
+            DialogIcon.Text = danger ? "" : "";
+            dialogYes = yes;
+            DialogLayer.Visibility = Visibility.Visible;
+            DialogLayer.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0, 1, new Duration(TimeSpan.FromMilliseconds(160))));
+            var grow = new DoubleAnimation(0.96, 1, new Duration(TimeSpan.FromMilliseconds(200)));
+            grow.EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var st = new ScaleTransform(1, 1);
+            DialogCard.RenderTransformOrigin = new Point(0.5, 0.5);
+            DialogCard.RenderTransform = st;
+            st.BeginAnimation(ScaleTransform.ScaleXProperty, grow);
+            st.BeginAnimation(ScaleTransform.ScaleYProperty, grow);
+            DialogCancel.Focus();
+        }
+
+        void CloseDialog()
+        {
+            DialogLayer.Visibility = Visibility.Collapsed;
+            dialogYes = null;
         }
     }
 }

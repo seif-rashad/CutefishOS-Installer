@@ -87,6 +87,8 @@
     </Style>
     <Style TargetType="PasswordBox">
       <Setter Property="Height" Value="42"/>
+      <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+      <Setter Property="SelectionBrush" Value="{StaticResource Accent}"/>
       <Setter Property="Padding" Value="0"/>
       <Setter Property="VerticalContentAlignment" Value="Center"/>
       <Setter Property="Background" Value="{StaticResource Field}"/>
@@ -697,7 +699,7 @@
               </StackPanel>
               <StackPanel Grid.Row="2" Grid.Column="2" Margin="0,0,0,12">
                 <TextBlock Text="Time zone" Style="{StaticResource FieldLabel}"/>
-                <ComboBox x:Name="TzBox" IsEditable="True"/>
+                <ComboBox x:Name="TzBox"/>
               </StackPanel>
               <Rectangle Grid.Row="3" Grid.ColumnSpan="3" Height="1" Fill="#232A36" Margin="0,4,0,16"/>
               <StackPanel Grid.Row="4" Grid.Column="0" Margin="0,0,0,12">
@@ -776,6 +778,22 @@
             <Button x:Name="NextBtn" Style="{StaticResource Primary}" Content="Continue"/>
           </StackPanel>
         </Grid>
+      </Border>
+    </Grid>
+    <!-- in-window confirmation dialog -->
+    <Grid x:Name="DialogLayer" Grid.ColumnSpan="2" Visibility="Collapsed" Background="#C2060910">
+      <Border x:Name="DialogCard" Style="{StaticResource Card}" Width="460" Padding="28,26" HorizontalAlignment="Center" VerticalAlignment="Center" Background="#171C26" BorderBrush="#2A3242">
+        <StackPanel>
+          <Border x:Name="DialogIconBg" Width="52" Height="52" CornerRadius="16" HorizontalAlignment="Left">
+            <TextBlock x:Name="DialogIcon" Style="{StaticResource Icon}" FontSize="22"/>
+          </Border>
+          <TextBlock x:Name="DialogTitle" FontSize="19" FontWeight="SemiBold" Margin="0,18,0,0" TextWrapping="Wrap"/>
+          <TextBlock x:Name="DialogText" Style="{StaticResource Sub}" Margin="0,8,0,0"/>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,26,0,0">
+            <Button x:Name="DialogCancel" Style="{StaticResource Ghost}" Content="Cancel" Margin="0,0,10,0"/>
+            <Button x:Name="DialogOk" Style="{StaticResource Primary}"/>
+          </StackPanel>
+        </StackPanel>
       </Border>
     </Grid>
   </Grid>
