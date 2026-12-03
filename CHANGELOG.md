@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.4] - 2026-12-03
+
+- The final confirmation before erasing or shrinking is now a dialog inside the app (dark theme, Cancel by default, Esc to cancel) instead of a plain Windows message box. The close warning uses it too.
+- Time zone is now picked from the list only.
+- Fixed black text in the password fields.
+
 ## [1.0.3] - 2026-12-03
 
 - Language and keyboard layout are now picked by name (for example "English (United States)", "English (US) + Arabic") instead of codes, with more choices.
