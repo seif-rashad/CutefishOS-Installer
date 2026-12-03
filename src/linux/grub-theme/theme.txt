@@ -1,0 +1,98 @@
+# CutefishOS Setup boot menu.
+# install.sh replaces the @..._FONT@ names with the Inter fonts it makes with grub-mkfont.
+# With Secure Boot on, GRUB loads only its built-in font; the layout still fits it.
+
+title-text: ""
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-color: "#060A14"
+
+# The entry editor (E) and the command line (C) use the whole screen.
+terminal-left: "0"
+terminal-top: "0"
+terminal-width: "100%"
+terminal-height: "100%"
+terminal-border: "0"
+
++ image {
+	left = 50%-40
+	top = 50%-270
+	width = 80
+	height = 80
+	file = "logo.png"
+}
+
++ label {
+	left = 0
+	top = 50%-166
+	width = 100%
+	height = 40
+	align = "center"
+	text = "Choose how to start"
+	font = "@TITLE_FONT@"
+	color = "#FFFFFF"
+}
+
+# Each highlight is item_height plus its 16 px top and bottom borders (64 px);
+# rows are item_height + item_spacing (74 px) apart, leaving a 10 px gap.
+# The 24 px side borders are the inner padding before the icon.
++ boot_menu {
+	left = 50%-280
+	top = 50%-106
+	width = 560
+	height = 296
+
+	item_font = "@ITEM_FONT@"
+	selected_item_font = "@ITEM_BOLD_FONT@"
+	item_color = "#C3CCDD"
+	selected_item_color = "#FFFFFF"
+
+	icon_width = 32
+	icon_height = 32
+	item_icon_space = 16
+	item_height = 32
+	item_padding = 0
+	item_spacing = 42
+
+	item_pixmap_style = "item_*.png"
+	selected_item_pixmap_style = "select_*.png"
+	scrollbar = false
+	scrollbar_width = 0
+	scrollbar_left_pad = 0
+	scrollbar_right_pad = 0
+}
+
++ progress_bar {
+	id = "__timeout__"
+	left = 50%-280
+	top = 50%+218
+	width = 560
+	height = 4
+	show_text = false
+	fg_color = "#2F6BFF"
+	bg_color = "#1C2433"
+	border_color = "#1C2433"
+}
+
++ label {
+	id = "__timeout__"
+	left = 0
+	top = 50%+234
+	width = 100%
+	height = 24
+	align = "center"
+	text = "Starting the highlighted system in %d seconds"
+	font = "@SMALL_FONT@"
+	color = "#8F99AC"
+}
+
++ label {
+	left = 0
+	top = 100%-48
+	width = 100%
+	height = 24
+	align = "center"
+	text = "↑ ↓  choose      Enter  start      E  edit      C  command line"
+	font = "@HINT_FONT@"
+	color = "#5E6A82"
+}

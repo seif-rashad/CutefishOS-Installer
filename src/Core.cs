@@ -484,6 +484,19 @@ foreach ($p in Get-Partition) {
             Directory.CreateDirectory(dir);
             Shell.WriteLf(Path.Combine(dir, "install.sh"), Shell.Resource("install.sh"));
             Shell.WriteLf(Path.Combine(dir, "hook.sh"), Shell.Resource("hook.sh"));
+            // Boot menu theme: embedded as "grub-theme.<file>", installed by install.sh.
+            string themeDir = Path.Combine(dir, "grub-theme");
+            if (Directory.Exists(themeDir)) Directory.Delete(themeDir, true);
+            Directory.CreateDirectory(themeDir);
+            var asm = Assembly.GetExecutingAssembly();
+            foreach (string res in asm.GetManifestResourceNames())
+            {
+                if (!res.StartsWith("grub-theme.")) continue;
+                string file = Path.Combine(themeDir, res.Substring("grub-theme.".Length));
+                using (var s = asm.GetManifestResourceStream(res))
+                using (var f = File.Create(file))
+                    s.CopyTo(f);
+            }
             var sb = new StringBuilder();
             sb.Append("CF_VERSION=1\n");
             sb.Append("ROOT_PARTUUID=" + rootUuid + "\n");
@@ -509,7 +522,7 @@ foreach ($p in Get-Partition) {
 
         public static string GrubCfg()
         {
-            const string common = "boot=live components username=cutefish hostname=cutefish nouveau.atomic=1";
+            const string common = "boot=live components username=cutefish hostname=cutefish nouveau.atomic=1 noeject noprompt";
             return
                 "# Written by CutefishOS Setup. The ISO's own menu is in grub-live-original.cfg\n" +
                 "insmod part_gpt\ninsmod fat\ninsmod all_video\ninsmod gfxterm\n" +

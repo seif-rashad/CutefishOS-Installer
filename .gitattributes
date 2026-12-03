@@ -9,3 +9,6 @@
 *.png   binary
 *.ico   binary
 *.exe   binary
+
+# GRUB reads the boot menu theme as is.
+src/linux/grub-theme/*.txt  text eol=lf

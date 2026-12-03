@@ -45,12 +45,29 @@ wipe_secret() {
     fi
 }
 
+CLEAN_UNMOUNT=1
 cleanup() {
     rm -f "$TARGET/usr/sbin/policy-rc.d" 2>/dev/null || true
     if mountpoint -q "$TARGET" 2>/dev/null; then
-        umount -R "$TARGET" 2>/dev/null || umount -lR "$TARGET" 2>/dev/null || true
+        if ! umount -R "$TARGET" 2>/dev/null; then
+            CLEAN_UNMOUNT=0
+            umount -lR "$TARGET" 2>/dev/null || true
+        fi
     fi
     sync
+}
+
+# The live system cannot unmount the disk it runs from, so a normal shutdown ends in
+# unmount/eject errors. Everything is written and synced by now: restart directly.
+restart_now() {
+    exec 3>&- 2>/dev/null || true
+    sync
+    mount -o remount,ro "$MEDIUM" 2>/dev/null || true
+    sync
+    if [ "$CLEAN_UNMOUNT" = 1 ]; then
+        systemctl reboot --force --force 2>/dev/null || reboot -f
+    fi
+    systemctl reboot
 }
 
 on_error() {
@@ -68,7 +85,7 @@ on_error() {
     say "Windows has not been touched. The full log is cutefish-setup/install.log"
     say "on the CFSETUP partition. Press Enter to restart (the PC will start Windows)."
     read -r -t 600 _ || true
-    systemctl reboot
+    restart_now
     exit 1
 }
 trap on_error ERR
@@ -227,8 +244,14 @@ if [ -f "$TARGET/etc/locale.gen" ]; then
     fi
     in_target locale-gen || say "(locale-gen failed, continuing)"
 fi
-echo "LANG=$LOCALE" >"$TARGET/etc/locale.conf"
-[ -e "$TARGET/etc/default/locale" ] || ln -s ../locale.conf "$TARGET/etc/default/locale"
+# LANGUAGE too, like Cutefish's own installer: without it the desktop builds the language
+# list from the region it guesses from the time zone (Africa/Cairo -> Arabic), and apps
+# such as Chromium then start in that language, right-to-left.
+LANG_CODE=${LOCALE%%.*}
+printf 'LANG=%s\nLANGUAGE=%s:%s\nLC_MESSAGES=%s\n' "$LOCALE" "$LANG_CODE" "${LANG_CODE%%_*}" "$LOCALE" >"$TARGET/etc/locale.conf"
+if [ ! -L "$TARGET/etc/default/locale" ]; then
+    cp "$TARGET/etc/locale.conf" "$TARGET/etc/default/locale"
+fi
 if [ -f "$TARGET/etc/default/keyboard" ]; then
     sed -i -E "s/^XKBLAYOUT=.*/XKBLAYOUT=\"$KEYMAP\"/" "$TARGET/etc/default/keyboard"
     if [[ $KEYMAP == *,* ]]; then
@@ -258,6 +281,10 @@ for g in sudo adm audio video plugdev netdev lpadmin bluetooth scanner cdrom dip
     if chroot "$TARGET" getent group "$g" >/dev/null; then in_target usermod -aG "$g" "$USERNAME"; fi
 done
 in_target passwd -l root || true
+mkdir -p "$TARGET/var/lib/AccountsService/users"
+printf '[User]\nLanguage=%s\nLanguages=%s;\nSystemAccount=false\n' "$LOCALE" "$LOCALE" \
+    >"$TARGET/var/lib/AccountsService/users/$USERNAME"
+chmod 600 "$TARGET/var/lib/AccountsService/users/$USERNAME"
 
 # Remove live-only packages, but only if that removes nothing else.
 safe_purge() {
@@ -299,14 +326,62 @@ if ! chroot "$TARGET" dpkg-query -W -f='${db:Status-Status}' grub-efi-amd64 2>/d
 fi
 rm -rf "$TARGET/tmp/cfpool"
 
+# Boot menu theme (files from grub-theme/ on the setup partition).
+THEME_DIR=/boot/grub/themes/cutefish-setup
+FONT_RANGE=0x20-0x7E,0xA0-0x17F,0x2010-0x2027,0x2190-0x2193
+
+# The name GRUB knows a .pf2 font by: the NAME section right after the file header.
+pf2_name() {
+    [ "$(head -c 16 "$1" 2>/dev/null | tail -c 4)" = NAME ] || return 0
+    tail -c +21 "$1" | head -c 200 | tr '\0' '\n' | head -n 1
+}
+
+install_theme() {
+    local src="$SETUP/grub-theme" dst="$TARGET$THEME_DIR" f fallback
+    [ -f "$src/theme.txt" ] || return 1
+    rm -rf "$dst"
+    mkdir -p "$dst/icons"
+    cp "$src"/*.png "$src/theme.txt" "$dst/" || return 1
+    sed -i 's/\r$//' "$dst/theme.txt"
+    for f in "$dst"/icon-*.png; do
+        [ -e "$f" ] && mv "$f" "$dst/icons/${f##*/icon-}"
+    done
+    fallback=$(pf2_name "$TARGET/usr/share/grub/unicode.pf2")
+    : "${fallback:=Unifont Regular 16}"
+    make_font() {   # placeholder, size, Inter style
+        local out="$THEME_DIR/inter-${3,,}-$2.pf2" otf="/usr/share/fonts/opentype/inter/Inter-$3.otf" name=""
+        if [ -f "$TARGET$otf" ] && in_target grub-mkfont -s "$2" -r "$FONT_RANGE" -o "$out" "$otf"; then
+            name=$(pf2_name "$TARGET$out")
+        fi
+        [ -n "$name" ] || { rm -f "$TARGET$out"; name=$fallback; }
+        sed -i "s|@$1@|$name|" "$dst/theme.txt"
+    }
+    make_font TITLE_FONT 30 SemiBold
+    make_font ITEM_FONT 20 Medium
+    make_font ITEM_BOLD_FONT 20 SemiBold
+    make_font SMALL_FONT 16 Regular
+    make_font HINT_FONT 14 Regular
+    ! grep -q '@[A-Z_]*_FONT@' "$dst/theme.txt"
+}
+
 mkdir -p "$TARGET/etc/default/grub.d"
 cat >"$TARGET/etc/default/grub.d/zz-cutefish-setup.cfg" <<'EOF'
 GRUB_DISTRIBUTOR="CutefishOS"
 GRUB_TIMEOUT=5
 GRUB_TIMEOUT_STYLE=menu
 GRUB_DISABLE_OS_PROBER=true
+GRUB_DISABLE_RECOVERY=true
+GRUB_TERMINAL_OUTPUT=gfxterm
+GRUB_GFXMODE=1920x1080,auto
 EOF
-cat >"$TARGET/etc/grub.d/40_custom" <<EOF
+if install_theme; then
+    echo "GRUB_THEME=\"$THEME_DIR/theme.txt\"" >>"$TARGET/etc/default/grub.d/zz-cutefish-setup.cfg"
+else
+    say "(could not set up the boot menu theme, using the plain menu)"
+fi
+
+# Windows right below CutefishOS. Debian's 30_uefi-firmware adds the firmware settings entry.
+cat >"$TARGET/etc/grub.d/11_windows" <<EOF
 #!/bin/sh
 exec tail -n +3 \$0
 menuentry 'Windows' --class windows --class os {
@@ -316,11 +391,8 @@ menuentry 'Windows' --class windows --class os {
 	search --no-floppy --fs-uuid --set=root $ESP_UUID
 	chainloader /EFI/Microsoft/Boot/bootmgfw.efi
 }
-menuentry 'UEFI firmware settings' {
-	fwsetup
-}
 EOF
-chmod 755 "$TARGET/etc/grub.d/40_custom"
+chmod 755 "$TARGET/etc/grub.d/11_windows"
 
 in_target update-initramfs -u -k all
 SB_OPT=--uefi-secure-boot
@@ -369,4 +441,4 @@ for i in 15 14 13 12 11 10 9 8 7 6 5 4 3 2 1; do
     sleep 1
 done
 echo
-systemctl reboot
+restart_now
