@@ -1,5 +1,11 @@
 # Changelog
 
+## [1.0.5] - 2026-12-03
+
+- New boot menu: dark theme with the CutefishOS logo, rounded entries with icons, a countdown bar and the Inter font. Windows is listed right below CutefishOS.
+- Fixed apps such as Chromium starting in another language (right-to-left for Arabic) when the time zone pointed to another region: the installer now sets the session language like Cutefish's own installer does.
+- After installing, the PC restarts directly instead of showing errors about unmounting or ejecting the live system's disk.
+
 ## [1.0.4] - 2026-12-03
 
 - The final confirmation before erasing or shrinking is now a dialog inside the app (dark theme, Cancel by default, Esc to cancel) instead of a plain Windows message box. The close warning uses it too.
